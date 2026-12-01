@@ -52,12 +52,11 @@ def get_twix_type(hdr):
     :return: String either 'xa' or 'vx'
     :rtype: str
     """
-    # TODO make these case insensitive
-    if re.search(r'syngo MR XA\d{2}', hdr['Dicom']['SoftwareVersions']):
+    if re.search(r'syngo MR XA\d{2}', hdr['Dicom']['SoftwareVersions'], re.IGNORECASE):
         return 'xa'
-    elif re.search(r'Syngo MR XB\d{2}', hdr['Dicom']['SoftwareVersions']):
+    elif re.search(r'Syngo MR XB\d{2}', hdr['Dicom']['SoftwareVersions'], re.IGNORECASE):
         return 'xb'
-    elif re.search(r'syngo MR [A-Z]\d{2}', hdr['Dicom']['SoftwareVersions']):
+    elif re.search(r'syngo MR [A-Z]\d{2}', hdr['Dicom']['SoftwareVersions'], re.IGNORECASE):
         return 'vx'
     else:
         raise IncompatibleSoftwareVersion(
@@ -112,6 +111,8 @@ def id_sequence_type(twixhdr):
 
 def process_twix(twixObj, base_name_out, name_in, dataKey, dim_overrides, quiet=False, verbose=False, remove_os=False):
     """Process a twix file. Identify type of MRS and then pass to the relevant function."""
+    if get_twix_type(twixObj.hdr) == 'xb':
+        print('WARNING: spec2nii is only tested on Siemens XB10 TWIX files.')
 
     if id_sequence_type(twixObj.hdr) == 'mrsi':
         return process_mrsi(twixObj, base_name_out, name_in, dataKey, quiet=quiet, verbose=verbose)
