@@ -285,11 +285,11 @@ def _proc_dataset(d, args):
 
     # Meta data
     if d.type in ['fid', 'fid_proc']:
-        meta = _fid_meta(d, dump=args.dump_headers)
+        meta = _fid_meta(d, args)
     elif d.type == 'rawdata':
-        meta = _rawdata_meta(d, dump=args.dump_headers)
+        meta = _rawdata_meta(d, args)
     elif d.type == '2dseq':
-        meta = _2dseq_meta(d, dump=args.dump_headers)
+        meta = _2dseq_meta(d, args)
     else:
         meta = None
 
@@ -397,7 +397,7 @@ def _fid_affine_from_params(d):
     return affine
 
 
-def _2dseq_meta(d, dump=False):
+def _2dseq_meta(d, args):
     """ Extract information from method and acqp file into hdr_ext.
 
     :param d: Dataset
@@ -423,6 +423,8 @@ def _2dseq_meta(d, dump=False):
         obj.set_standard_def('RepetitionTime', float(d.method_TR / 1E3))
     # 'InversionTime'
     # 'MixingTime'
+    # 'AcquisitionStartTime' for 2dseq is always 0.0 without data truncation
+    obj.set_standard_def('AcquisitionStartTime', float(0.0))
     # 'ExcitationFlipAngle'
     # 'TxOffset'
     # Bit of a guess, not sure of units.
@@ -468,7 +470,7 @@ def _2dseq_meta(d, dump=False):
     obj.set_standard_def('kSpace', [False, False, False])
 
     # Stuff full headers into user fields
-    if dump:
+    if args.dump_headers:
         for hdr_file in d.parameters:
             obj.set_user_def(key=hdr_file,
                              doc=f'Bruker {hdr_file} file.',
@@ -490,7 +492,7 @@ def _2dseq_meta(d, dump=False):
     return obj
 
 
-def _fid_meta(d, dump=False):
+def _fid_meta(d, args):
     """ Extract information from method and acqp file into hdr_ext.
 
     :param d: Dataset
@@ -510,6 +512,11 @@ def _fid_meta(d, dump=False):
     obj.set_standard_def('RepetitionTime', float(d.TR / 1E3))
     # 'InversionTime'
     # 'MixingTime'
+    # 'AcquisitionStartTime'
+    if args.zeropad:
+        obj.set_standard_def('AcquisitionStartTime', float(d.points_prior_to_echo * d.dwell_time))
+    else:
+        obj.set_standard_def('AcquisitionStartTime', float(0.0))
     # 'ExcitationFlipAngle'
     # 'TxOffset'
     # Bit of a guess, not sure of units.
@@ -555,7 +562,7 @@ def _fid_meta(d, dump=False):
     obj.set_standard_def('kSpace', [False, False, False])
 
     # Stuff full headers into user fields
-    if dump:
+    if args.dump_headers:
         for hdr_file in d.parameters:
             obj.set_user_def(key=hdr_file,
                              doc=f'Bruker {hdr_file} file.',
@@ -578,7 +585,7 @@ def _fid_meta(d, dump=False):
     return obj
 
 
-def _rawdata_meta(d, dump=False):
+def _rawdata_meta(d, args):
     """ Extract information from method and acqp file into hdr_ext.
 
     :param d: Dataset
@@ -598,6 +605,11 @@ def _rawdata_meta(d, dump=False):
     obj.set_standard_def('RepetitionTime', float(d.TR / 1E3))
     # 'InversionTime'
     # 'MixingTime'
+    # 'AcquisitionStartTime'
+    if args.zeropad:
+        obj.set_standard_def('AcquisitionStartTime', float(d.points_prior_to_echo * d.dwell_time))
+    else:
+        obj.set_standard_def('AcquisitionStartTime', float(0.0))
     # 'ExcitationFlipAngle'
     # 'TxOffset'
     # Bit of a guess, not sure of units.
@@ -643,7 +655,7 @@ def _rawdata_meta(d, dump=False):
     obj.set_standard_def('kSpace', [False, False, False])
 
     # Stuff full headers into user fields
-    if dump:
+    if args.dump_headers:
         for hdr_file in d.parameters:
             obj.set_user_def(key=hdr_file,
                              doc=f'Bruker {hdr_file} file.',
