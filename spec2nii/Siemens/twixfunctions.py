@@ -195,7 +195,7 @@ def process_mrsi(twixObj, base_name_out, name_in, dataKey, remove_os=True, quiet
         dwellTime *= 2
 
     # Extract metadata
-    meta_obj = extractTwixMetadata(twixObj['hdr'], basename(twixObj[dataKey].filename))
+    meta_obj = extractTwixMetadata(twixObj, basename(twixObj[dataKey].filename), dwellTime)
 
     # Identify what those indices are
     # If cha is one: loop over 3rd and higher dims and make 2D images
@@ -294,7 +294,7 @@ def process_svs(twixObj, base_name_out, name_in, dataKey, dim_overrides, remove_
         dwellTime *= 2
 
     # Extract metadata
-    meta_obj = extractTwixMetadata(twixObj['hdr'], basename(twixObj[dataKey].filename))
+    meta_obj = extractTwixMetadata(twixObj, basename(twixObj[dataKey].filename), dwellTime)
 
     # Identify what those indices are
     # If cha is one: loop over 3rd and higher dims and make 2D images
@@ -351,7 +351,7 @@ def process_svs(twixObj, base_name_out, name_in, dataKey, dim_overrides, remove_
         else:
             ref_tags = ['DIM_COIL', None, None]
 
-        meta_obj_ref = extractTwixMetadata(twixObj['hdr'], basename(twixObj[dataKey].filename))
+        meta_obj_ref = extractTwixMetadata(twixObj, basename(twixObj[dataKey].filename), dwellTime)
         meta_obj_ref.set_standard_def('WaterSuppressed', True)
 
         nifti_mrs_out.append(
@@ -556,7 +556,7 @@ def process_fid(twixObj, base_name_out, name_in, dataKey, dim_overrides, remove_
         dwellTime *= 2
 
     # Extract metadata
-    meta_obj = extractTwixMetadata(twixObj['hdr'], basename(twixObj[dataKey].filename))
+    meta_obj = extractTwixMetadata(twixObj, basename(twixObj[dataKey].filename), dwellTime)
 
     # Identify what those indices are
     # If cha is one: loop over 3rd and higher dims and make 2D images
@@ -681,7 +681,7 @@ def process_fid(twixObj, base_name_out, name_in, dataKey, dim_overrides, remove_
         else:
             ref_tags = ['DIM_COIL', None, None]
 
-        meta_obj_ref = extractTwixMetadata(twixObj['hdr'], basename(twixObj[dataKey].filename))
+        meta_obj_ref = extractTwixMetadata(twixObj, basename(twixObj[dataKey].filename), dwellTime)
         meta_obj_ref.set_standard_def('WaterSuppressed', True)
 
         nifti_mrs_out.append(
@@ -933,33 +933,70 @@ def examineTwix(twixObj, fileName, mraid):
         print(f'{ev: <15}:\t{tmpSqzDims: <20}\t{tmpSqzSize}')
 
 
-def extractTwixMetadata(mapVBVDHdr, original_file):
+def get_points_before_echo(twixObj):
+    """Read the number of points before the echo depending on sequence type.
+
+    This code follows Osprey's io_loadspec_twix.m logic.
+    """
+    # read key parameters from header
+    seq_file_name = twixObj['hdr']['Meas']['tSequenceFileName']
+    manu_model = twixObj['hdr']['Dicom']['ManufacturersModelName']
+
+    # define sequence type flags
+    is_wip = re.search(r'edit_529|edit_859|wip_859', seq_file_name, re.IGNORECASE) is not None
+    is_siemens = re.search(r'svs_se|svs_st', seq_file_name, re.IGNORECASE) is not None
+    is_minn_eja = re.search(r'eja_svs_', seq_file_name, re.IGNORECASE) is not None
+    is_minn_dkd = re.search(r'(svs_slaser(voi)?_dkd2?$|dkd_svs_slaser)', seq_file_name, re.IGNORECASE) is not None
+    is_connectom = re.search(r'Connectom', manu_model, re.IGNORECASE) is not None
+    is_donders_mrs_fmri = re.search(r'moco_nav_set', seq_file_name, re.IGNORECASE) is not None
+    is_tl_frei = re.search(r'md_svs_slaser_edit', seq_file_name, re.IGNORECASE) is not None
+    use_ice_param = is_minn_eja or is_minn_dkd or is_connectom or is_donders_mrs_fmri or is_tl_frei
+
+    # read appropriate header field
+    if is_wip:
+        points_before_echo = twixObj.image.cutOff[0, 0]
+    elif is_siemens and not (is_minn_eja or is_minn_dkd or is_connectom):
+        if get_twix_type(twixObj['hdr']) == 'xa' \
+           or re.search(r'syngo MR E11', twixObj['hdr']['Dicom']['SoftwareVersions'], re.IGNORECASE):
+            points_before_echo = twixObj.image.iceParam[4, 0]
+        else:
+            points_before_echo = twixObj.image.freeParam[0, 0]
+    elif use_ice_param and twixObj.image.iceParam is not None:
+        points_before_echo = twixObj.image.iceParam[4, 0]
+    else:
+        points_before_echo = twixObj.image.freeParam[0, 0]
+
+    return points_before_echo
+
+
+def extractTwixMetadata(twixObj, original_file, dwell_time=0.0):
     """Pass to appropriate extractTwixMetadata function for software version."""
-    if get_twix_type(mapVBVDHdr) == 'vx':
+    if get_twix_type(twixObj['hdr']) == 'vx':
         try:
-            return extractTwixMetadata_vx(mapVBVDHdr, original_file)
+            return extractTwixMetadata_vx(twixObj, original_file, dwell_time)
         except KeyError as original_err:
             try:
                 print(f'VX-line scanner headers caused KeyError {original_err}.')
                 print('Trying XA interpreter. ')
-                return extractTwixMetadata_xa(mapVBVDHdr, original_file)
+                return extractTwixMetadata_xa(twixObj, original_file, dwell_time)
             except Exception as backup_err:
                 print(f'XA interpreter failed with reason {backup_err}. Raising original error.')
                 raise original_err
 
-    elif get_twix_type(mapVBVDHdr) in ('xa', 'xb'):
-        return extractTwixMetadata_xa(mapVBVDHdr, original_file)
+    elif get_twix_type(twixObj['hdr']) in ('xa', 'xb'):
+        return extractTwixMetadata_xa(twixObj, original_file, dwell_time)
 
 
-def extractTwixMetadata_xa(mapVBVDHdr, original_file):
+def extractTwixMetadata_xa(twixObj, original_file, dwell_time=0.0):
     """ Extract information from the pymapVBVD header to insert into the json sidecar.
 
     Args:
-        dcmdata (dict): Twix headers
+        twixObj (dict): Twix object from mapVBVD.
     Returns:
         obj (hdr_ext): NIfTI MRS hdr ext object.
     """
 
+    mapVBVDHdr = twixObj['hdr']
     # Extract required metadata and create hdr_ext object
     obj = Hdr_Ext(
         mapVBVDHdr['Dicom'][('lFrequency')] / 1E6,
@@ -976,6 +1013,8 @@ def extractTwixMetadata_xa(mapVBVDHdr, original_file):
     if ('alTI', '0') in mapVBVDHdr['MeasYaps']:
         obj.set_standard_def('InversionTime', float(mapVBVDHdr['MeasYaps'][('alTI', '0')]))
     # 'MixingTime'
+    # 'AcquisitionStartTime'
+    obj.set_standard_def('AcquisitionStartTime', get_points_before_echo(twixObj) * dwell_time)
     # 'ExcitationFlipAngle'
     obj.set_standard_def('ExcitationFlipAngle', float(mapVBVDHdr['MeasYaps'][('adFlipAngleDegree', '0')]))
     # 'TxOffset'
@@ -1068,17 +1107,18 @@ def extractTwixMetadata_xa(mapVBVDHdr, original_file):
     return obj
 
 
-def extractTwixMetadata_vx(mapVBVDHdr, original_file):
+def extractTwixMetadata_vx(twixObj, original_file, dwell_time=0.0):
     """ Extract information from the pymapVBVD header to insert into the json sidecar.
 
     Function Twix files from Numaris4 Vx software scanners.
 
     Args:
-        dcmdata (dict): Twix headers
+        twixObj (dict): Twix object from mapVBVD.
     Returns:
         obj (hdr_ext): NIfTI MRS hdr ext object.
     """
 
+    mapVBVDHdr = twixObj['hdr']
     # Extract required metadata and create hdr_ext object
     obj = Hdr_Ext(
         mapVBVDHdr['Meas'][('Frequency')] / 1E6,
@@ -1098,6 +1138,8 @@ def extractTwixMetadata_vx(mapVBVDHdr, original_file):
     if ('InversionTime') in mapVBVDHdr['Meas']:
         obj.set_standard_def('InversionTime', float(mapVBVDHdr['Meas'][('TI_Time')]))
     # 'MixingTime'
+    # 'AcquisitionStartTime'
+    obj.set_standard_def('AcquisitionStartTime', get_points_before_echo(twixObj) * dwell_time)
     # 'ExcitationFlipAngle'
     obj.set_standard_def('ExcitationFlipAngle', float(mapVBVDHdr['Meas'][('FlipAngle')]))
     # 'TxOffset'

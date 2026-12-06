@@ -18,7 +18,8 @@ vb_path = siemens_path / 'VBData' / 'Twix/meas_MID151_svs_se_C_T15_S10_10_FID108
 ve_path = siemens_path / 'VEData' / 'Twix/meas_MID00240_FID62745_svs_se_c_t15_s10_R10.dat'
 xa20_path = siemens_path / 'XAData' / 'XA20/twix/meas_MID00027_FID07653_svs_se_30_WS_on.dat'
 xa30_path = siemens_path / 'XAData' / 'XA30/meas_MID00479_FID106847_svs_se_135sws.dat'
-xb10_path = siemens_path / 'XBData' / 'XB10/TWIX/meas_MID00136_FID10276_sLASER_WS128.dat'
+xb10_prod = siemens_path / 'XBData' / 'XB10/TWIX/svs_se_30.dat'
+xb10_eja = siemens_path / 'XBData' / 'XB10/TWIX/eja_svs_mpress_GSH120.dat'
 ve_fid = siemens_path / 'fid' / 'meas_MID00070_FID27084_fid_13C_360dyn_hyper_TR1000.dat'
 
 # Special cased data
@@ -26,6 +27,7 @@ hercules_ve = siemens_path / 'HERCULES' / 'Siemens_TIEMO_HERC.dat'
 hercules_xa30 = siemens_path / 'HERCULES' / 'meas_MID02595_FID60346_HERC.dat'
 hermes_xa50 = siemens_path / 'XAData' / 'XA50' / 'smm_svs_herc_v2_hermes.dat'
 isthmus_update = siemens_path / 'hyper_isthmus' / 'meas_MID00034_FID65022_smm_svs_isthmus_gls_scnh.dat'
+xb10_dkd = siemens_path / 'XBData' / 'XB10/TWIX/meas_MID00136_FID10276_sLASER_WS128.dat'
 
 
 def test_VB(tmp_path):
@@ -40,6 +42,8 @@ def test_VB(tmp_path):
 
     hdr_ext_codes = img_t.header.extensions.get_codes()
     hdr_ext = json.loads(img_t.header.extensions[hdr_ext_codes.index(44)].get_content())
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 2 * img_t.header['pixdim'][4]
 
     assert img_t.shape == (1, 1, 1, 1056, 32, 2)
     assert np.iscomplexobj(img_t.dataobj)
@@ -67,6 +71,9 @@ def test_VE(tmp_path):
     assert hdr_ext['dim_5'] == 'DIM_COIL'
     assert hdr_ext['dim_6'] == 'DIM_DYN'
 
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 0.0
+
 
 def test_XA20(tmp_path):
 
@@ -87,12 +94,18 @@ def test_XA20(tmp_path):
     assert hdr_ext['dim_5'] == 'DIM_COIL'
     assert hdr_ext['dim_6'] == 'DIM_DYN'
 
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 0.0
+
     hdr_ext_codes = img_ref.header.extensions.get_codes()
     hdr_ext = json.loads(img_ref.header.extensions[hdr_ext_codes.index(44)].get_content())
 
     assert img_ref.shape == (1, 1, 1, 2080, 42)
     assert np.iscomplexobj(img_ref.dataobj)
     assert hdr_ext['dim_5'] == 'DIM_COIL'
+
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 0.0
 
 
 def test_XA30(tmp_path):
@@ -114,6 +127,9 @@ def test_XA30(tmp_path):
     assert hdr_ext['dim_5'] == 'DIM_COIL'
     assert hdr_ext['dim_6'] == 'DIM_DYN'
 
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 0.0
+
     hdr_ext_codes = img_ref.header.extensions.get_codes()
     hdr_ext = json.loads(img_ref.header.extensions[hdr_ext_codes.index(44)].get_content())
 
@@ -121,14 +137,73 @@ def test_XA30(tmp_path):
     assert np.iscomplexobj(img_ref.dataobj)
     assert hdr_ext['dim_5'] == 'DIM_COIL'
 
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 0.0
 
-def test_XB10(tmp_path):
+
+def test_XB10_prod(tmp_path):
 
     subprocess.check_call(['spec2nii', 'twix',
                            '-e', 'image',
                            '-f', 'xb10',
                            '-o', tmp_path,
-                           '-j', str(xb10_path)])
+                           '-j', str(xb10_prod)])
+
+    img_t = read_nifti_mrs(tmp_path / 'xb10.nii.gz')
+    img_ref = read_nifti_mrs(tmp_path / 'xb10_ref.nii.gz')
+
+    hdr_ext_codes = img_t.header.extensions.get_codes()
+    hdr_ext = json.loads(img_t.header.extensions[hdr_ext_codes.index(44)].get_content())
+
+    assert img_t.shape == (1, 1, 1, 2080, 16, 3)
+    assert np.iscomplexobj(img_t.dataobj)
+    assert hdr_ext['dim_5'] == 'DIM_COIL'
+    assert hdr_ext['dim_6'] == 'DIM_DYN'
+
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 0.0
+
+    hdr_ext_codes = img_ref.header.extensions.get_codes()
+    hdr_ext = json.loads(img_ref.header.extensions[hdr_ext_codes.index(44)].get_content())
+
+    assert img_ref.shape == (1, 1, 1, 2080, 16)
+    assert np.iscomplexobj(img_ref.dataobj)
+    assert hdr_ext['dim_5'] == 'DIM_COIL'
+
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 0.0
+
+
+def test_XB10_eja(tmp_path):
+
+    subprocess.check_call(['spec2nii', 'twix',
+                           '-e', 'image',
+                           '-f', 'xb10',
+                           '-o', tmp_path,
+                           '-j', str(xb10_eja)])
+
+    img_t = read_nifti_mrs(tmp_path / 'xb10.nii.gz')
+
+    hdr_ext_codes = img_t.header.extensions.get_codes()
+    hdr_ext = json.loads(img_t.header.extensions[hdr_ext_codes.index(44)].get_content())
+
+    assert img_t.shape == (1, 1, 1, 4192, 16, 2, 32)
+    assert np.iscomplexobj(img_t.dataobj)
+    assert hdr_ext['dim_5'] == 'DIM_COIL'
+    assert hdr_ext['dim_6'] == 'DIM_EDIT'
+    assert hdr_ext['dim_7'] == 'DIM_DYN'
+
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 0.0
+
+
+def test_XB10_dkd(tmp_path):
+
+    subprocess.check_call(['spec2nii', 'twix',
+                           '-e', 'image',
+                           '-f', 'xb10',
+                           '-o', tmp_path,
+                           '-j', str(xb10_dkd)])
 
     img_t = read_nifti_mrs(tmp_path / 'xb10.nii.gz')
 
@@ -140,6 +215,9 @@ def test_XB10(tmp_path):
     assert hdr_ext['dim_5'] == 'DIM_COIL'
     assert hdr_ext['dim_6'] == 'DIM_DYN'
 
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 0.0
+
     img_t = read_nifti_mrs(tmp_path / 'xb10_rf_off.nii.gz')
     hdr_ext_codes = img_t.header.extensions.get_codes()
     hdr_ext = json.loads(img_t.header.extensions[hdr_ext_codes.index(44)].get_content())
@@ -149,6 +227,9 @@ def test_XB10(tmp_path):
     assert hdr_ext['dim_5'] == 'DIM_COIL'
     assert hdr_ext['dim_6'] == 'DIM_DYN'
 
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 0.0
+
     img_t = read_nifti_mrs(tmp_path / 'xb10_rf_grads_ovs_off.nii.gz')
     hdr_ext_codes = img_t.header.extensions.get_codes()
     hdr_ext = json.loads(img_t.header.extensions[hdr_ext_codes.index(44)].get_content())
@@ -157,6 +238,9 @@ def test_XB10(tmp_path):
     assert np.iscomplexobj(img_t.dataobj)
     assert hdr_ext['dim_5'] == 'DIM_COIL'
     assert hdr_ext['dim_6'] == 'DIM_DYN'
+
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 0.0
 
 
 def test_os_remove(tmp_path):
@@ -179,6 +263,9 @@ def test_os_remove(tmp_path):
     assert hdr_ext['dim_5'] == 'DIM_COIL'
     assert hdr_ext['dim_6'] == 'DIM_DYN'
 
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 0.0
+
 
 def test_VE_fid(tmp_path):
 
@@ -198,6 +285,9 @@ def test_VE_fid(tmp_path):
 
     assert hdr_ext['dim_5'] == 'DIM_COIL'
     assert hdr_ext['dim_6'] == 'DIM_DYN'
+
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 0.0
 
 
 def test_VE_HERCULES(tmp_path):
@@ -220,6 +310,9 @@ def test_VE_HERCULES(tmp_path):
     assert hdr_ext['dim_6'] == 'DIM_EDIT'
     assert hdr_ext['dim_7'] == 'DIM_DYN'
 
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 0.0
+
 
 def test_XA_HERCULES(tmp_path):
 
@@ -241,6 +334,9 @@ def test_XA_HERCULES(tmp_path):
     assert hdr_ext['dim_6'] == 'DIM_EDIT'
     assert hdr_ext['dim_7'] == 'DIM_DYN'
 
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 0.0
+
 
 def test_XA_HERMES(tmp_path):
 
@@ -261,6 +357,9 @@ def test_XA_HERMES(tmp_path):
     assert hdr_ext['dim_5'] == 'DIM_COIL'
     assert hdr_ext['dim_6'] == 'DIM_EDIT'
     assert hdr_ext['dim_7'] == 'DIM_DYN'
+
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 0.0
 
 
 def test_hyper_isthmus_special_case(tmp_path):
@@ -292,6 +391,9 @@ def test_hyper_isthmus_special_case(tmp_path):
             assert hdr_ext['dim_5'] == 'DIM_COIL'
             assert hdr_ext['dim_6'] == 'DIM_EDIT'
             assert hdr_ext['dim_7'] == 'DIM_DYN'
+
+        assert 'AcquisitionStartTime' in hdr_ext.keys()
+        assert hdr_ext['AcquisitionStartTime'] == 0.0
 
 
 def test_hyper_isthmus_special_case_phase_correction(tmp_path):
@@ -328,7 +430,7 @@ def test_hyper_isthmus_special_case_phase_correction(tmp_path):
 def test_twix_mrsi_orientation(tmp_path):
     '''Test that the (empty) mrsi has information matching the twix equivalent.'''
 
-    def run_comparison(file_twix, file_dcm):
+    def run_comparison(file_twix, file_dcm, points_before_echo=0):
         subprocess.run(
             ['spec2nii', 'dicom',
              '-o', tmp_path,
@@ -344,6 +446,10 @@ def test_twix_mrsi_orientation(tmp_path):
 
         img_d = read_nifti_mrs(tmp_path / 'dicom.nii.gz')
         img_t = read_nifti_mrs(tmp_path / 'twix_empty.nii.gz')
+        hdr_ext_codes = img_t.header.extensions.get_codes()
+        hdr_ext = json.loads(img_t.header.extensions[hdr_ext_codes.index(44)].get_content())
+        assert 'AcquisitionStartTime' in hdr_ext.keys()
+        assert hdr_ext['AcquisitionStartTime'] == points_before_echo * img_t.header['pixdim'][4]
 
         assert np.allclose(img_t.affine, img_d.affine, atol=1E-3)
         assert img_t.shape == img_d.shape
@@ -360,7 +466,7 @@ def test_twix_mrsi_orientation(tmp_path):
     for pair in vb_pairs:
         twix = siemens_path / 'VBData' / 'Twix' / pair[0]
         dcm = siemens_path / 'VBData' / 'DICOM' / pair[1]
-        run_comparison(twix, dcm)
+        run_comparison(twix, dcm, points_before_echo=4)
 
     ve_pairs = [
         ['meas_MID00223_FID62728_csi_se_t_c23_5_s20_3_R10.dat', 'csi_se_t>c23.5>s20.3_R10_4_1'],
