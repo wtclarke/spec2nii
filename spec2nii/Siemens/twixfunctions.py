@@ -961,8 +961,11 @@ def get_points_before_echo(twixObj):
             points_before_echo = twixObj.image.iceParam[4, 0]
         else:
             points_before_echo = twixObj.image.freeParam[0, 0]
-    elif use_ice_param and twixObj.image.iceParam is not None:
-        points_before_echo = twixObj.image.iceParam[4, 0]
+    elif use_ice_param:
+        try:
+            points_before_echo = twixObj.image.iceParam[4, 0]
+        except:
+            points_before_echo = twixObj.image.freeParam[0, 0]
     else:
         points_before_echo = twixObj.image.freeParam[0, 0]
 
