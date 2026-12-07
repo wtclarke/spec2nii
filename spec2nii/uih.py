@@ -277,15 +277,18 @@ def extractDicomMetadata(dcmdata) -> Hdr_Ext:
     # Standard defined
     # # 5.1 MRS specific Tags
     # 'EchoTime'
-    obj.set_standard_def('EchoTime', float(dcmdata.dcm_data.EchoTime) * 1E-3)
+    if 'EchoTime' in dcmdata.dcm_data:
+        obj.set_standard_def('EchoTime', float(dcmdata.dcm_data.EchoTime) * 1E-3)
     # 'RepetitionTime'
-    obj.set_standard_def('RepetitionTime', float(dcmdata.dcm_data.RepetitionTime) / 1E3)
+    if 'RepetitionTime' in dcmdata.dcm_data:
+        obj.set_standard_def('RepetitionTime', float(dcmdata.dcm_data.RepetitionTime) / 1E3)
     # 'InversionTime'
     if 'InversionTime' in dcmdata.dcm_data:
         obj.set_standard_def('InversionTime', float(dcmdata.dcm_data.InversionTime) * 1E-3)
     # 'MixingTime'
     # 'ExcitationFlipAngle'
-    obj.set_standard_def('ExcitationFlipAngle', float(dcmdata.dcm_data.FlipAngle))
+    if 'FlipAngle' in dcmdata.dcm_data:
+        obj.set_standard_def('ExcitationFlipAngle', float(dcmdata.dcm_data.FlipAngle))
     # 'TxOffset'
     # 'VOI'
     # 'WaterSuppressed'
@@ -294,39 +297,40 @@ def extractDicomMetadata(dcmdata) -> Hdr_Ext:
     # 'SequenceTriggered'
     # # 5.2 Scanner information
     # 'Manufacturer'
-    obj.set_standard_def('Manufacturer', dcmdata.dcm_data.Manufacturer)
+    set_if_present('Manufacturer', getattr(dcmdata.dcm_data, 'Manufacturer', None))
     # 'ManufacturersModelName'
-    obj.set_standard_def('ManufacturersModelName', dcmdata.dcm_data.ManufacturerModelName)
+    set_if_present('ManufacturersModelName', getattr(dcmdata.dcm_data, 'ManufacturerModelName', None))
     # 'DeviceSerialNumber'
-    obj.set_standard_def('DeviceSerialNumber', str(dcmdata.dcm_data.DeviceSerialNumber))
+    if 'DeviceSerialNumber' in dcmdata.dcm_data:
+        set_if_present('DeviceSerialNumber', str(dcmdata.dcm_data.DeviceSerialNumber))
     # 'SoftwareVersions'
-    obj.set_standard_def('SoftwareVersions', dcmdata.dcm_data.SoftwareVersions)
+    set_if_present('SoftwareVersions', getattr(dcmdata.dcm_data, 'SoftwareVersions', None))
     # 'InstitutionName'
-    obj.set_standard_def('InstitutionName', dcmdata.dcm_data.InstitutionName)
+    set_if_present('InstitutionName', getattr(dcmdata.dcm_data, 'InstitutionName', None))
     # 'InstitutionAddress'
-    obj.set_standard_def('InstitutionAddress', dcmdata.dcm_data.InstitutionAddress)
+    set_if_present('InstitutionAddress', getattr(dcmdata.dcm_data, 'InstitutionAddress', None))
     # 'TxCoil'
     # 'RxCoil'
     # No apparent coil name in header.
     # # 5.3 Sequence information
     # 'SequenceName'
-    obj.set_standard_def('SequenceName', dcmdata.dcm_data.SequenceName)
+    set_if_present('SequenceName', getattr(dcmdata.dcm_data, 'SequenceName', None))
     # 'ProtocolName'
-    obj.set_standard_def('ProtocolName', dcmdata.dcm_data.ProtocolName)
+    set_if_present('ProtocolName', getattr(dcmdata.dcm_data, 'ProtocolName', None))
     # # 5.4 Sequence information
     # 'PatientPosition'
-    obj.set_standard_def('PatientPosition', dcmdata.dcm_data.PatientPosition)
+    set_if_present('PatientPosition', getattr(dcmdata.dcm_data, 'PatientPosition', None))
     # 'PatientName'
-    if dcmdata.dcm_data.PatientName:
-        obj.set_standard_def('PatientName', dcmdata.dcm_data.PatientName.family_name)
+    if 'PatientName' in dcmdata.dcm_data:
+        set_if_present('PatientName', getattr(dcmdata.dcm_data.PatientName, 'family_name', None))
     # 'PatientID'
     # 'PatientWeight'
-    if dcmdata.dcm_data.PatientWeight:
+    if 'PatientWeight' in dcmdata.dcm_data:
         obj.set_standard_def('PatientWeight', float(dcmdata.dcm_data.PatientWeight))
     # 'PatientDoB'
-    set_if_present('PatientDoB', dcmdata.dcm_data.PatientBirthDate)
+    set_if_present('PatientDoB', getattr(dcmdata.dcm_data, 'PatientBirthDate', None))
     # 'PatientSex'
-    set_if_present('PatientSex', dcmdata.dcm_data.PatientSex)
+    set_if_present('PatientSex', getattr(dcmdata.dcm_data, 'PatientSex', None))
     # # 5.5 Provenance and conversion metadata
     # 'ConversionMethod'
     obj.set_standard_def('ConversionMethod', f'spec2nii v{spec2nii_ver}')

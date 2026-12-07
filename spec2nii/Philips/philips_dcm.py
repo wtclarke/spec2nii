@@ -469,19 +469,19 @@ def _extractDicomMetadata_old(dcmdata, water_suppressed=True):
     # Not known
     # # 5.2 Scanner information
     # 'Manufacturer'
-    obj.set_standard_def('Manufacturer', dcmdata.dcm_data.Manufacturer)
+    set_if_present('Manufacturer', getattr(dcmdata.dcm_data, 'Manufacturer', None))
     # 'ManufacturersModelName'
-    obj.set_standard_def('ManufacturersModelName', dcmdata.dcm_data.ManufacturerModelName)
+    set_if_present('ManufacturersModelName', getattr(dcmdata.dcm_data, 'ManufacturerModelName', None))
     # 'DeviceSerialNumber'
     if 'DeviceSerialNumber' in dcmdata.dcm_data:
-        obj.set_standard_def('DeviceSerialNumber', str(dcmdata.dcm_data.DeviceSerialNumber))
+        set_if_present('DeviceSerialNumber', str(dcmdata.dcm_data.DeviceSerialNumber))
     # 'SoftwareVersions'
-    obj.set_standard_def('SoftwareVersions', str(dcmdata.dcm_data.SoftwareVersions))
+    if 'SoftwareVersions' in dcmdata.dcm_data:
+        set_if_present('SoftwareVersions', str(dcmdata.dcm_data.SoftwareVersions))
     # 'InstitutionName'
-    obj.set_standard_def('InstitutionName', dcmdata.dcm_data.InstitutionName)
+    set_if_present('InstitutionName', getattr(dcmdata.dcm_data, 'InstitutionName', None))
     # 'InstitutionAddress'
-    if 'InstitutionAddress' in dcmdata.dcm_data:
-        obj.set_standard_def('InstitutionAddress', dcmdata.dcm_data.InstitutionAddress)
+    set_if_present('InstitutionAddress', getattr(dcmdata.dcm_data, 'InstitutionAddress', None))
     # 'TxCoil'
     # Not known
     # 'RxCoil'
@@ -490,25 +490,24 @@ def _extractDicomMetadata_old(dcmdata, water_suppressed=True):
 
     # # 5.3 Sequence information
     # 'SequenceName'
-    if 'SequenceName' in dcmdata.dcm_data:
-        obj.set_standard_def('SequenceName', dcmdata.dcm_data.PulseSequenceName)
+    set_if_present('SequenceName', getattr(dcmdata.dcm_data, 'PulseSequenceName', None))
     # 'ProtocolName'
-    obj.set_standard_def('ProtocolName', dcmdata.dcm_data.ProtocolName)
+    set_if_present('ProtocolName', getattr(dcmdata.dcm_data, 'ProtocolName', None))
     # # 5.4 Sequence information
     # 'PatientPosition'
-    obj.set_standard_def('PatientPosition', dcmdata.dcm_data.PatientPosition)
+    set_if_present('PatientPosition', getattr(dcmdata.dcm_data, 'PatientPosition', None))
     # 'PatientName'
-    if dcmdata.dcm_data.PatientName:
-        obj.set_standard_def('PatientName', dcmdata.dcm_data.PatientName.family_name)
+    if 'PatientName' in dcmdata.dcm_data:
+        set_if_present('PatientName', getattr(dcmdata.dcm_data.PatientName, 'family_name', None))
     # 'PatientID'
     # Not known
     # 'PatientWeight'
     if 'PatientWeight' in dcmdata.dcm_data and dcmdata.dcm_data.PatientWeight:
         obj.set_standard_def('PatientWeight', float(dcmdata.dcm_data.PatientWeight))
     # 'PatientDoB'
-    set_if_present('PatientDoB', dcmdata.dcm_data.PatientBirthDate)
+    set_if_present('PatientDoB', getattr(dcmdata.dcm_data, 'PatientBirthDate', None))
     # 'PatientSex'
-    set_if_present('PatientSex', dcmdata.dcm_data.PatientSex)
+    set_if_present('PatientSex', getattr(dcmdata.dcm_data, 'PatientSex', None))
 
     # # 5.5 Provenance and conversion metadata
     # 'ConversionMethod'
@@ -582,20 +581,19 @@ def _extractDicomMetadata_new(dcmdata, water_suppressed=True):
     # Not known
     # # 5.2 Scanner information
     # 'Manufacturer'
-    obj.set_standard_def('Manufacturer', dcmdata.dcm_data.Manufacturer)
+    set_if_present('Manufacturer', getattr(dcmdata.dcm_data, 'Manufacturer', None))
     # 'ManufacturersModelName'
-    obj.set_standard_def('ManufacturersModelName', dcmdata.dcm_data.ManufacturerModelName)
+    set_if_present('ManufacturersModelName', getattr(dcmdata.dcm_data, 'ManufacturerModelName', None))
     # 'DeviceSerialNumber'
     if 'DeviceSerialNumber' in dcmdata.dcm_data:
-        obj.set_standard_def('DeviceSerialNumber', str(dcmdata.dcm_data.DeviceSerialNumber))
+        set_if_present('DeviceSerialNumber', str(dcmdata.dcm_data.DeviceSerialNumber))
     # 'SoftwareVersions'
-    obj.set_standard_def('SoftwareVersions', str(dcmdata.dcm_data.SoftwareVersions))
+    if 'SoftwareVersions' in dcmdata.dcm_data:
+        set_if_present('SoftwareVersions', str(dcmdata.dcm_data.SoftwareVersions))
     # 'InstitutionName'
-    if 'InstitutionName' in dcmdata.dcm_data:
-        obj.set_standard_def('InstitutionName', dcmdata.dcm_data.InstitutionName)
+    set_if_present('InstitutionName', getattr(dcmdata.dcm_data, 'InstitutionName', None))
     # 'InstitutionAddress'
-    if 'InstitutionAddress' in dcmdata.dcm_data:
-        obj.set_standard_def('InstitutionAddress', dcmdata.dcm_data.InstitutionAddress)
+    set_if_present('InstitutionAddress', getattr(dcmdata.dcm_data, 'InstitutionAddress', None))
     # 'TxCoil'
     # Not known
     # 'RxCoil'
@@ -604,25 +602,24 @@ def _extractDicomMetadata_new(dcmdata, water_suppressed=True):
 
     # # 5.3 Sequence information
     # 'SequenceName'
-    obj.set_standard_def('SequenceName', dcmdata.dcm_data.PulseSequenceName)
+    set_if_present('SequenceName', getattr(dcmdata.dcm_data, 'PulseSequenceName', None))
     # 'ProtocolName'
-    if 'ProtocolName' in dcmdata.dcm_data:
-        obj.set_standard_def('ProtocolName', dcmdata.dcm_data.ProtocolName)
+    set_if_present('ProtocolName', getattr(dcmdata.dcm_data, 'ProtocolName', None))
     # # 5.4 Sequence information
     # 'PatientPosition'
-    obj.set_standard_def('PatientPosition', dcmdata.dcm_data.PatientPosition)
+    set_if_present('PatientPosition', getattr(dcmdata.dcm_data, 'PatientPosition', None))
     # 'PatientName'
-    if dcmdata.dcm_data.PatientName:
-        obj.set_standard_def('PatientName', dcmdata.dcm_data.PatientName.family_name)
+    if 'PatientName' in dcmdata.dcm_data:
+        set_if_present('PatientName', getattr(dcmdata.dcm_data.PatientName, 'family_name', None))
     # 'PatientID'
     # Not known
     # 'PatientWeight'
     if 'PatientWeight' in dcmdata.dcm_data and dcmdata.dcm_data.PatientWeight:
         obj.set_standard_def('PatientWeight', float(dcmdata.dcm_data.PatientWeight))
     # 'PatientDoB'
-    set_if_present('PatientDoB', dcmdata.dcm_data.PatientBirthDate)
+    set_if_present('PatientDoB', getattr(dcmdata.dcm_data, 'PatientBirthDate', None))
     # 'PatientSex'
-    set_if_present('PatientSex', dcmdata.dcm_data.PatientSex)
+    set_if_present('PatientSex', getattr(dcmdata.dcm_data, 'PatientSex', None))
 
     # # 5.5 Provenance and conversion metadata
     # 'ConversionMethod'
