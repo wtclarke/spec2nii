@@ -1,7 +1,8 @@
 This document contains the Spec2nii release history in reverse chronological order.
 
-0.8.18 (WIP)
+0.8.18 (Tuesday 8th December 2026)
 ----------------------------------
+- Added safeguards on optional Philips DICOM and UIH DICOM metadata fields.
 - Added `AcquisitionStartTime` field in Siemens TWIX and Bruker metadata.
 
 0.8.17 (Monday 16th November 2026)
