@@ -440,10 +440,11 @@ def process_siemens_csi(img, verbose):
     """Pass to appropriate CSI function for software version."""
     if get_dicom_type(img) == 'vx':
         return process_siemens_csi_vx(img, verbose)
-    elif get_dicom_type(img) == 'xa':
+    elif get_dicom_type(img) == 'xa' \
+        or get_dicom_type(img) == 'xb':
         return process_siemens_csi_xa(img, verbose)
-    elif get_dicom_type(img) == 'xb':
-        raise CSINotHandledError('XB CSI data is currently not handled for the Siemens DICOM format.'
+    else:
+        raise CSINotHandledError(f'CSI data from software version {get_dicom_type(img)} is currently not handled for the Siemens DICOM format.'
                                  'Please contact the developers if you have examples of this type of data.')
 
 
