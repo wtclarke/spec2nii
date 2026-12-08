@@ -63,14 +63,14 @@ def get_dicom_type(img):
                 ' This normally contains MR imaging (not spectroscopy) data.'
                 ' This data was collected on a'
                 f' {img.dcm_data.SoftwareVersions} baseline scanner.'
-                ' spec2nii is tested on VA-VE, XA20, and XA30 DICOM files.')
+                ' spec2nii is tested on VA-VE, XA20, XA30, XA50 and XA60 DICOM files, plus experimental support for XB10.')
         else:
             soft_ver = _get_software_version(img.dcm_data)
             raise IncompatibleSOPClassUID(
                 'spec2nii does not recognise this SOPClassUID'
                 f' {img.dcm_data.SOPClassUID} as MRS data. This data was collected on a'
                 f' {soft_ver} baseline scanner.'
-                ' spec2nii is tested on VA-VE, XA20, and XA30 DICOM files.')
+                ' spec2nii is tested on VA-VE, XA20, XA30, XA50 and XA60 DICOM files, plus experimental support for XB10.')
 
 
 def svs_or_CSI(img):

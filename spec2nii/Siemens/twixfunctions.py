@@ -54,7 +54,9 @@ def get_twix_type(hdr):
     """
     if (versionDigits := re.search(r'syngo MR XA(\d{2})', hdr['Dicom']['SoftwareVersions'], re.IGNORECASE)) \
         and (versionDigits.group(1) == '20'
-             or versionDigits.group(1) == '30'):
+             or versionDigits.group(1) == '30'
+             or versionDigits.group(1) == '50'
+             or versionDigits.group(1) == '60'):
         return 'xa'
     elif (versionDigits := re.search(r'Syngo MR XB(\d{2})', hdr['Dicom']['SoftwareVersions'], re.IGNORECASE)) \
         and versionDigits.group(1) == '10':
@@ -65,7 +67,7 @@ def get_twix_type(hdr):
         raise IncompatibleSoftwareVersion(
             'spec2nii does not recognise this Siemens software version'
             f' ({hdr["Dicom"]["SoftwareVersions"]}).'
-            ' spec2nii is tested on VA-VE, and XA20, XA30, and XB10 TWIX files.')
+             ' spec2nii is tested on VA-VE, XA20, XA30, XA50 and XA60 DICOM files, plus experimental support for XB10.')
 
 
 def seq_name(hdr):
