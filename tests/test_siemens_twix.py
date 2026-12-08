@@ -72,7 +72,7 @@ def test_VE(tmp_path):
     assert hdr_ext['dim_6'] == 'DIM_DYN'
 
     assert 'AcquisitionStartTime' in hdr_ext.keys()
-    assert hdr_ext['AcquisitionStartTime'] == 0.0
+    assert hdr_ext['AcquisitionStartTime'] == 4 * img_t.header['pixdim'][4]
 
 
 def test_XA20(tmp_path):
@@ -194,7 +194,7 @@ def test_XB10_eja(tmp_path):
     assert hdr_ext['dim_7'] == 'DIM_DYN'
 
     assert 'AcquisitionStartTime' in hdr_ext.keys()
-    assert hdr_ext['AcquisitionStartTime'] == 0.0
+    assert hdr_ext['AcquisitionStartTime'] == 74 * img_t.header['pixdim'][4]
 
 
 def test_XB10_dkd(tmp_path):
@@ -264,7 +264,7 @@ def test_os_remove(tmp_path):
     assert hdr_ext['dim_6'] == 'DIM_DYN'
 
     assert 'AcquisitionStartTime' in hdr_ext.keys()
-    assert hdr_ext['AcquisitionStartTime'] == 0.0
+    assert hdr_ext['AcquisitionStartTime'] == 4 * img_t.header['pixdim'][4]
 
 
 def test_VE_fid(tmp_path):

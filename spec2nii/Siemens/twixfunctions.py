@@ -937,6 +937,9 @@ def get_points_before_echo(twixObj):
     """Read the number of points before the echo depending on sequence type.
 
     This code follows Osprey's io_loadspec_twix.m logic.
+    However, the twixObj array is transposed compared to Matlab,
+    hence we need transpose the iceParam elements when reading.
+    Thanks to Alex Craven for catching this.
     """
     # read key parameters from header
     seq_file_name = twixObj['hdr']['Meas']['tSequenceFileName']
@@ -958,12 +961,12 @@ def get_points_before_echo(twixObj):
     elif is_siemens and not (is_minn_eja or is_minn_dkd or is_connectom):
         if get_twix_type(twixObj['hdr']) == 'xa' \
            or re.search(r'syngo MR E11', twixObj['hdr']['Dicom']['SoftwareVersions'], re.IGNORECASE):
-            points_before_echo = twixObj.image.iceParam[4, 0]
+            points_before_echo = twixObj.image.iceParam[0, 4]
         else:
             points_before_echo = twixObj.image.freeParam[0, 0]
     elif use_ice_param:
         try:
-            points_before_echo = twixObj.image.iceParam[4, 0]
+            points_before_echo = twixObj.image.iceParam[0, 4]
         except:
             points_before_echo = twixObj.image.freeParam[0, 0]
     else:
@@ -1142,6 +1145,7 @@ def extractTwixMetadata_vx(twixObj, original_file, dwell_time=0.0):
         obj.set_standard_def('InversionTime', float(mapVBVDHdr['Meas'][('TI_Time')]))
     # 'MixingTime'
     # 'AcquisitionStartTime'
+    print(get_points_before_echo(twixObj))
     obj.set_standard_def('AcquisitionStartTime', get_points_before_echo(twixObj) * dwell_time)
     # 'ExcitationFlipAngle'
     obj.set_standard_def('ExcitationFlipAngle', float(mapVBVDHdr['Meas'][('FlipAngle')]))
