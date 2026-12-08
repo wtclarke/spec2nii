@@ -20,6 +20,8 @@ xa20_path = siemens_path / 'XAData' / 'XA20/twix/meas_MID00027_FID07653_svs_se_3
 xa30_path = siemens_path / 'XAData' / 'XA30/meas_MID00479_FID106847_svs_se_135sws.dat'
 xb10_prod = siemens_path / 'XBData' / 'XB10/TWIX/svs_se_30.dat'
 xb10_eja = siemens_path / 'XBData' / 'XB10/TWIX/eja_svs_mpress_GSH120.dat'
+#xb10_path = siemens_path / 'XBData' / 'XB10/TWIX/meas_MID00136_FID10276_sLASER_WS128.dat'
+xb10_31p_fid_path = siemens_path / 'XBData' / 'XB10/TWIX/meas_MID00122_FID02243_qa_fid_31P.dat'
 ve_fid = siemens_path / 'fid' / 'meas_MID00070_FID27084_fid_13C_360dyn_hyper_TR1000.dat'
 
 # Special cased data
@@ -242,6 +244,24 @@ def test_XB10_dkd(tmp_path):
     assert 'AcquisitionStartTime' in hdr_ext.keys()
     assert hdr_ext['AcquisitionStartTime'] == 0.0
 
+
+def test_XB10_31p_fid(tmp_path):
+
+    # Test 31P FID data (xb10_31p_fid_path)
+    subprocess.check_call(['spec2nii', 'twix',
+                           '-e', 'image',
+                           '-f', 'xb10_31p_fid',
+                           '-o', tmp_path,
+                           '-j', str(xb10_31p_fid_path)])
+
+    img_t = read_nifti_mrs(tmp_path / 'xb10_31p_fid.nii.gz')
+
+    hdr_ext_codes = img_t.header.extensions.get_codes()
+    hdr_ext = json.loads(img_t.header.extensions[hdr_ext_codes.index(44)].get_content())
+
+    assert img_t.shape == (1, 1, 1, 2048, 256)
+    assert np.iscomplexobj(img_t.dataobj)
+    assert hdr_ext['dim_5'] == 'DIM_DYN' # Separate transients.
 
 def test_os_remove(tmp_path):
 
