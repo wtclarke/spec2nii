@@ -363,3 +363,110 @@ def test_rawdata_pv_360_3_5(tmp_path):
     assert hdr_ext['OriginalFile'][0] == str(data_path.absolute() / '19' / 'rawdata.job0')
     assert 'method' in hdr_ext
     assert 'acqp' in hdr_ext
+
+
+def test_AcquisitionStartTime(tmp_path):
+    data_path = bruker_path / 'PV-6.0.1' / '5'
+
+    # 2DSEQ without zero-padding
+    subprocess.check_call(['spec2nii', 'bruker',
+                           '-f', '2dseq',
+                           '-m', '2DSEQ',
+                           '-d',
+                           '-o', tmp_path,
+                           '-j',
+                           str(data_path)])
+
+    img = read_nifti_mrs(tmp_path / '2dseq_2DSEQ_5_2_lego_rod_3.nii.gz')
+    hdr_ext_codes = img.header.extensions.get_codes()
+    hdr_ext = json.loads(img.header.extensions[hdr_ext_codes.index(44)].get_content())
+
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 0.0
+
+    # 2DSEQ with zero-padding (should ignore zero-padding)
+    subprocess.check_call(['spec2nii', 'bruker',
+                           '-f', '2dseq',
+                           '-m', '2DSEQ',
+                           '-d',
+                           '-o', tmp_path,
+                           '-j',
+                           '-zp',
+                           str(data_path)])
+
+    img = read_nifti_mrs(tmp_path / '2dseq_2DSEQ_5_2_lego_rod_3.nii.gz')
+    hdr_ext_codes = img.header.extensions.get_codes()
+    hdr_ext = json.loads(img.header.extensions[hdr_ext_codes.index(44)].get_content())
+
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 0.0
+
+    data_path = bruker_path / 'PV-360.1.1' / '7'
+
+    # FID without zero-padding
+    subprocess.check_call(['spec2nii', 'bruker',
+                           '-f', 'fid',
+                           '-m', 'FID',
+                           '-d',
+                           '-o', tmp_path,
+                           '-j',
+                           str(data_path)])
+    
+    img = read_nifti_mrs(tmp_path / 'fid_FID_7.nii.gz')
+    hdr_ext_codes = img.header.extensions.get_codes()
+    hdr_ext = json.loads(img.header.extensions[hdr_ext_codes.index(44)].get_content())
+
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 0.0
+
+    # FID with zero-padding
+    subprocess.check_call(['spec2nii', 'bruker',
+                           '-f', 'fid',
+                           '-m', 'FID',
+                           '-d',
+                           '-o', tmp_path,
+                           '-j',
+                           '-zp',
+                           str(data_path)])
+
+    img = read_nifti_mrs(tmp_path / 'fid_FID_7.nii.gz')
+    hdr_ext_codes = img.header.extensions.get_codes()
+    hdr_ext = json.loads(img.header.extensions[hdr_ext_codes.index(44)].get_content())
+
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 76 * img.header['pixdim'][4]
+
+    data_path = bruker_path / 'PV-360.3.5' / '7'
+
+    # RAWDATA without zero-padding
+    subprocess.check_call(['spec2nii', 'bruker',
+                            '-f', 'raw',
+                            '-m', 'RAWDATA',
+                            '-d',
+                            '-o', tmp_path,
+                            '-j',
+                            str(data_path)])
+    
+    img = read_nifti_mrs(tmp_path / 'raw_Rawdata_7.nii.gz')
+    hdr_ext_codes = img.header.extensions.get_codes()
+    hdr_ext = json.loads(img.header.extensions[hdr_ext_codes.index(44)].get_content())
+
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 0.0
+
+    # RAWDATA with zero-padding
+    subprocess.check_call(['spec2nii', 'bruker',
+                            '-f', 'raw',
+                            '-m', 'RAWDATA',
+                            '-d',
+                            '-o', tmp_path,
+                            '-j',
+                            '-zp',
+                            str(data_path)])
+
+    img = read_nifti_mrs(tmp_path / 'raw_Rawdata_7.nii.gz')
+    hdr_ext_codes = img.header.extensions.get_codes()
+    hdr_ext = json.loads(img.header.extensions[hdr_ext_codes.index(44)].get_content())
+
+    assert 'AcquisitionStartTime' in hdr_ext.keys()
+    assert hdr_ext['AcquisitionStartTime'] == 76 * img.header['pixdim'][4]
