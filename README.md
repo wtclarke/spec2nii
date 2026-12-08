@@ -106,6 +106,10 @@ As `spec2nii` is __not__ a reconstruction program, it cannot convert MRSI data. 
 
 NIfTI MRS dimension tags (e.g. `DIM_COIL`) can be specified using the `-t` command line argument.
 
+Siemens XB10 DICOM conversion is experimental and requires
+`spec2nii dicom --allow_experimental DCM_FILE_or_DIR`. Verify the output carefully.
+Automatic conversion does not enable this option.
+
 ### Siemens RDA
 `spec2nii rda RDA_FILE`
 

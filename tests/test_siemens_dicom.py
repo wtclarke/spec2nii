@@ -7,8 +7,11 @@ Subject to the BSD 3-Clause License.
 import subprocess
 from pathlib import Path
 import json
+import shutil
 
 import numpy as np
+import pydicom
+import pytest
 
 from .io_for_tests import read_nifti_mrs
 
@@ -104,6 +107,49 @@ def test_XA30_svs(tmp_path):
 
 #     assert img_t.shape == (1, 1, 1, 2048, 136)
 #     assert np.iscomplexobj(img_t.dataobj)
+
+
+@pytest.mark.parametrize('subcommand', ['dicom', 'auto'])
+def test_XB10_requires_experimental_opt_in(tmp_path, subcommand):
+    xb10_file = xb10_svs_path / '1.dcm'
+    if subcommand == 'auto':
+        dataset = pydicom.dcmread(xb10_file)
+        dataset.Manufacturer = 'Siemens'
+        xb10_file = tmp_path / 'input.dcm'
+        dataset.save_as(xb10_file)
+
+    result = subprocess.run(
+        ['spec2nii', subcommand, str(xb10_file),
+         '-f', 'xb10', '-o', str(tmp_path)],
+        capture_output=True, text=True)
+
+    assert result.returncode != 0
+    assert 'Use --allow_experimental' in result.stderr
+    assert not (tmp_path / 'xb10.nii.gz').exists()
+
+
+def test_XB10_requires_opt_in_in_mixed_directory(tmp_path):
+    input_dir = tmp_path / 'input'
+    input_dir.mkdir()
+    shutil.copyfile(xa20_svs_path, input_dir / 'a.dcm')
+    shutil.copyfile(xb10_svs_path / '1.dcm', input_dir / 'b.dcm')
+    result = subprocess.run(
+        ['spec2nii', 'dicom', str(input_dir), '-f', 'mixed', '-o', str(tmp_path)],
+        capture_output=True, text=True)
+
+    assert result.returncode != 0
+    assert 'Use --allow_experimental' in result.stderr
+    assert not (tmp_path / 'mixed.nii.gz').exists()
+
+
+def test_XB10_experimental_opt_in(tmp_path):
+    result = subprocess.run(
+        ['spec2nii', 'dicom', '--allow_experimental', str(xb10_svs_path / '1.dcm'),
+         '-f', 'xb10', '-o', str(tmp_path)],
+        capture_output=True, text=True, check=True)
+
+    assert 'Conversion of Siemens XB10 DICOM data is experimental' in result.stderr
+    assert np.iscomplexobj(read_nifti_mrs(tmp_path / 'xb10.nii.gz').dataobj)
 
 
 def test_VB_mrsi(tmp_path):

@@ -35,6 +35,10 @@ class CSINotHandledError(Exception):
     pass
 
 
+class ExperimentalConversionError(Exception):
+    pass
+
+
 def get_dicom_type(img):
     """Determine siemens DICOM type
 
@@ -47,13 +51,9 @@ def get_dicom_type(img):
     if img.dcm_data.SOPClassUID == '1.3.12.2.1107.5.9.1':
         return 'vx'
     elif img.dcm_data.SOPClassUID == '1.2.840.10008.5.1.4.1.1.4.2':
-        # Current only 'Syngo MR XB10' is supported for XB as no other sequences are tested
+        # XB10 conversion is experimental (see multi_file_dicom).
         if img.dcm_data.SoftwareVersions == 'Syngo MR XB10':
-            raise IncompatibleSOPClassUID(
-                'spec2nii is currently being tested on XB10 DICOM files.'
-                f' This data was collected on a {img.dcm_data.SoftwareVersions} baseline scanner.'
-                ' Please contact the developers if you have examples of this type of data.')
-            # return 'xb'
+            return 'xb'
         else:
             return 'xa'
     else:
@@ -106,7 +106,7 @@ def _is_vienna_crt(img):
     return True if ptrn.search(img.dcm_data.ProtocolName) else False
 
 
-def multi_file_dicom(files_in, fname_out, tag, verbose):
+def multi_file_dicom(files_in, fname_out, tag, verbose, allow_experimental=False):
     """Parse a list of Siemens DICOM files"""
 
     # Convert each file (combine after)
@@ -128,6 +128,14 @@ def multi_file_dicom(files_in, fname_out, tag, verbose):
         img = nibabel.nicom.dicomwrappers.wrapper_from_file(fn)
 
         try:
+            if get_dicom_type(img) == 'xb':
+                if not allow_experimental:
+                    raise ExperimentalConversionError(
+                        'Conversion of Siemens XB10 DICOM data is experimental.'
+                        ' Use --allow_experimental with the dicom subcommand to enable conversion.')
+                warnings.warn(
+                    'Conversion of Siemens XB10 DICOM data is experimental.'
+                    ' Please verify the output carefully.')
             mrs_type = svs_or_CSI(img)
         except IncompatibleSOPClassUID as exc:
             if len(files_in) == 1:

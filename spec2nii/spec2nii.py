@@ -165,6 +165,9 @@ class spec2nii:
             help="Specify NIfTI MRS tag used for 5th dimension if multiple files are passed. "
                  "Defaults to DIM_DYN.")
         parser_dicom.add_argument('--voi', action='store_true', help='Output VOI as single voxel NIfTI mask.')
+        parser_dicom.add_argument(
+            '--allow_experimental', action='store_true',
+            help='Allow experimental DICOM conversion routines with limited validation.')
         parser_dicom = add_common_parameters(parser_dicom)
         parser_dicom.set_defaults(func=self.dicom)
 
@@ -642,7 +645,9 @@ class spec2nii:
             print('Single file conversion.')
             files_in = [path_in]
 
-        self.imageOut, self.fileoutNames = multi_file_dicom(files_in, args.fileout, args.tag, args.verbose)
+        self.imageOut, self.fileoutNames = multi_file_dicom(
+            files_in, args.fileout, args.tag, args.verbose,
+            allow_experimental=getattr(args, 'allow_experimental', False))
 
         # VOI mask - TO DO extend to other formats
         if args.voi:
