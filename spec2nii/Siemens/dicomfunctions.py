@@ -709,8 +709,9 @@ def extractDicomMetadata_xa(dcmdata):
     # # 5.4 Sequence information
     # 'PatientPosition'
     set_standard_def('PatientPosition', dcmdata.dcm_data, 'PatientPosition')
-    # 'PatientName'
-    set_standard_def('PatientName', dcmdata.dcm_data.PatientName, 'family_name')
+    # 'PatientName' (note this is missing on anonymised data per https://github.com/wtclarke/mrs_nifti_standard/blob/master/specification.MD)
+    if hasattr(dcmdata.dcm_data, 'PatientName'):
+        set_standard_def('PatientName', dcmdata.dcm_data.PatientName, 'family_name')
     # 'PatientID'
     set_standard_def('PatientID', dcmdata.dcm_data, 'PatientID')
     # 'PatientWeight'
