@@ -48,13 +48,16 @@ def get_twix_type(hdr):
 
     :param hdr: mapVBVDHdr object
     :type img: mapvbvd.read_twix_hdr.twix_hdr
-    :raises IncompatibleSoftwareVersion: Raised if not a VX or XA twix file
-    :return: String either 'xa' or 'vx'
+    :raises IncompatibleSoftwareVersion: Raised if not a VX, XA or XB twix file
+    :return: String either 'vx', 'xa', or 'xb'
     :rtype: str
     """
-    if re.search(r'syngo MR XA\d{2}', hdr['Dicom']['SoftwareVersions'], re.IGNORECASE):
+    if (versionDigits := re.search(r'syngo MR XA(\d{2})', hdr['Dicom']['SoftwareVersions'], re.IGNORECASE)) \
+        and (versionDigits.group(1) == '20'
+             or versionDigits.group(1) == '30'):
         return 'xa'
-    elif re.search(r'Syngo MR XB\d{2}', hdr['Dicom']['SoftwareVersions'], re.IGNORECASE):
+    elif (versionDigits := re.search(r'Syngo MR XB(\d{2})', hdr['Dicom']['SoftwareVersions'], re.IGNORECASE)) \
+        and versionDigits.group(1) == '10':
         return 'xb'
     elif re.search(r'syngo MR [A-Z]\d{2}', hdr['Dicom']['SoftwareVersions'], re.IGNORECASE):
         return 'vx'
@@ -112,7 +115,7 @@ def id_sequence_type(twixhdr):
 def process_twix(twixObj, base_name_out, name_in, dataKey, dim_overrides, quiet=False, verbose=False, remove_os=False):
     """Process a twix file. Identify type of MRS and then pass to the relevant function."""
     if get_twix_type(twixObj.hdr) == 'xb':
-        print('WARNING: spec2nii is only tested on Siemens XB10 TWIX files.')
+        print('WARNING: spec2nii is only tested on Siemens XB10 TWIX files.') # TODO - don't warn if it's XB10
 
     if id_sequence_type(twixObj.hdr) == 'mrsi':
         return process_mrsi(twixObj, base_name_out, name_in, dataKey, quiet=quiet, verbose=verbose)
