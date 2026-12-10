@@ -3,6 +3,7 @@ Author: William Clarke <william.clarke@ndcn.ox.ac.uk>
 Copyright (C) 2020 University of Oxford
 """
 import re
+import warnings
 from os.path import basename
 from datetime import datetime
 
@@ -36,10 +37,18 @@ defaults = {'vb': {'Col': 'time',
                    'Rep': 'DIM_DYN',
                    'Eco': 'DIM_EDIT'}}
 
+# Currently tested XA and XB versions
+xa_verified_versions = ('20', '30', '50', '60')
+xb_verified_versions = ('10',)
+
 xa_product_seq = ['svs_se', 'svs_st', 'svs_slaser']
 
 
 class IncompatibleSoftwareVersion(Exception):
+    pass
+
+
+class ExperimentalConversionError(Exception):
     pass
 
 
@@ -48,21 +57,60 @@ def get_twix_type(hdr):
 
     :param hdr: mapVBVDHdr object
     :type img: mapvbvd.read_twix_hdr.twix_hdr
-    :raises IncompatibleSoftwareVersion: Raised if not a VX or XA twix file
-    :return: String either 'xa' or 'vx'
+    :raises IncompatibleSoftwareVersion: Raised if not a VX, XA or XB twix file
+    :return: String either 'vx', 'xa', or 'xb'
     :rtype: str
     """
-    if re.search(r'syngo MR XA\d{2}', hdr['Dicom']['SoftwareVersions'], re.IGNORECASE):
+    software_version = hdr['Dicom']['SoftwareVersions']
+    if re.search(r'syngo MR XA\d{2}', software_version, re.IGNORECASE):
         return 'xa'
-    elif re.search(r'Syngo MR XB\d{2}', hdr['Dicom']['SoftwareVersions'], re.IGNORECASE):
+    elif re.search(r'Syngo MR XB\d{2}', software_version, re.IGNORECASE):
         return 'xb'
-    elif re.search(r'syngo MR [A-Z]\d{2}', hdr['Dicom']['SoftwareVersions'], re.IGNORECASE):
+    elif re.search(r'syngo MR [A-Z]\d{2}', software_version, re.IGNORECASE):
         return 'vx'
     else:
         raise IncompatibleSoftwareVersion(
-            'spec2nii does not recognise this Siemens software version'
-            f' ({hdr["Dicom"]["SoftwareVersions"]}).'
-            ' spec2nii is tested on VA-VE, and XA20, XA30, and XB10 TWIX files.')
+            f'spec2nii does not recognise this Siemens software version ({software_version}).'
+            f' spec2nii is tested on VA-VE, {", ".join("XA" + v for v in xa_verified_versions)},'
+            f' {", ".join("XB" + v for v in xb_verified_versions)} TWIX files.')
+
+
+def check_twix_version(hdr, allow_experimental=False):
+    """Verify siemens software version is in the supported list
+
+    :param hdr: mapVBVDHdr object
+    :type img: mapvbvd.read_twix_hdr.twix_hdr
+    :param allow_experimental: Allow experimental conversion of Siemens TWIX data
+    :type allow_experimental: bool
+    :raises ExperimentalConversionError: Raised if an unverified version is used
+    """
+    software_version = hdr['Dicom']['SoftwareVersions']
+    twix_type = get_twix_type(hdr)
+    if twix_type not in ('xa', 'xb'):
+        return
+    # TODO consider adding a negative lookahead of a 3rd digit: (?!\d)
+    # For XA, check if version exceeds the maximum of the verified version
+    if (versionDigits := re.search(r'syngo MR XA(\d{2})', software_version, re.IGNORECASE)):
+        if int(versionDigits.group(1)) > max(map(int, xa_verified_versions)) and not allow_experimental:
+            raise ExperimentalConversionError(
+                f'Conversion of Siemens XA{versionDigits.group(1)} TWIX data is experimental.'
+                " Use '--allow_experimental' with the twix subcommand to enable conversion.")
+        elif int(versionDigits.group(1)) > max(map(int, xa_verified_versions)):
+            warnings.warn(
+                f'Conversion of Siemens XA{versionDigits.group(1)} TWIX data is experimental.'
+                f' spec2nii is tested on {", ".join("XA" + v for v in xa_verified_versions)}.'
+                ' Please verify the output carefully.')
+    # For XB, check if version matches exactly any of the verified versions
+    elif (versionDigits := re.search(r'Syngo MR XB(\d{2})', software_version, re.IGNORECASE)):
+        if versionDigits.group(1) not in xb_verified_versions and not allow_experimental:
+            raise ExperimentalConversionError(
+                f'Conversion of Siemens XB{versionDigits.group(1)} TWIX data is experimental.'
+                " Use '--allow_experimental' with the twix subcommand to enable conversion.")
+        elif versionDigits.group(1) not in xb_verified_versions:
+            warnings.warn(
+                f'Conversion of Siemens XB{versionDigits.group(1)} TWIX data is experimental.'
+                f' spec2nii is tested on {", ".join("XB" + v for v in xb_verified_versions)}.'
+                ' Please verify the output carefully.')
 
 
 def seq_name(hdr):
@@ -109,10 +157,11 @@ def id_sequence_type(twixhdr):
         return 'svs'
 
 
-def process_twix(twixObj, base_name_out, name_in, dataKey, dim_overrides, quiet=False, verbose=False, remove_os=False):
+def process_twix(twixObj, base_name_out, name_in, dataKey, dim_overrides,
+                 quiet=False, verbose=False, remove_os=False, allow_experimental=False):
     """Process a twix file. Identify type of MRS and then pass to the relevant function."""
-    if get_twix_type(twixObj.hdr) == 'xb':
-        print('WARNING: spec2nii is only tested on Siemens XB10 TWIX files.')
+
+    check_twix_version(twixObj.hdr, allow_experimental=allow_experimental)
 
     if id_sequence_type(twixObj.hdr) == 'mrsi':
         return process_mrsi(twixObj, base_name_out, name_in, dataKey, quiet=quiet, verbose=verbose)
@@ -967,7 +1016,7 @@ def get_points_before_echo(twixObj):
     elif use_ice_param:
         try:
             points_before_echo = twixObj.image.iceParam[0, 4]
-        except:
+        except (AttributeError, IndexError):
             points_before_echo = twixObj.image.freeParam[0, 0]
     else:
         points_before_echo = twixObj.image.freeParam[0, 0]
@@ -1145,7 +1194,6 @@ def extractTwixMetadata_vx(twixObj, original_file, dwell_time=0.0):
         obj.set_standard_def('InversionTime', float(mapVBVDHdr['Meas'][('TI_Time')]))
     # 'MixingTime'
     # 'AcquisitionStartTime'
-    print(get_points_before_echo(twixObj))
     obj.set_standard_def('AcquisitionStartTime', get_points_before_echo(twixObj) * dwell_time)
     # 'ExcitationFlipAngle'
     obj.set_standard_def('ExcitationFlipAngle', float(mapVBVDHdr['Meas'][('FlipAngle')]))
