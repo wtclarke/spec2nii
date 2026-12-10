@@ -52,14 +52,9 @@ def get_twix_type(hdr):
     :return: String either 'vx', 'xa', or 'xb'
     :rtype: str
     """
-    if (versionDigits := re.search(r'syngo MR XA(\d{2})', hdr['Dicom']['SoftwareVersions'], re.IGNORECASE)) \
-        and (versionDigits.group(1) == '20'
-             or versionDigits.group(1) == '30'
-             or versionDigits.group(1) == '50'
-             or versionDigits.group(1) == '60'):
+    if re.search(r'syngo MR XA\d{2}', hdr['Dicom']['SoftwareVersions'], re.IGNORECASE):
         return 'xa'
-    elif (versionDigits := re.search(r'Syngo MR XB(\d{2})', hdr['Dicom']['SoftwareVersions'], re.IGNORECASE)) \
-        and versionDigits.group(1) == '10':
+    elif re.search(r'Syngo MR XB\d{2}', hdr['Dicom']['SoftwareVersions'], re.IGNORECASE):
         return 'xb'
     elif re.search(r'syngo MR [A-Z]\d{2}', hdr['Dicom']['SoftwareVersions'], re.IGNORECASE):
         return 'vx'
@@ -67,7 +62,8 @@ def get_twix_type(hdr):
         raise IncompatibleSoftwareVersion(
             'spec2nii does not recognise this Siemens software version'
             f' ({hdr["Dicom"]["SoftwareVersions"]}).'
-             ' spec2nii is tested on VA-VE, XA20, XA30, XA50 and XA60 DICOM files, plus experimental support for XB10.')
+            ' spec2nii is tested on VA-VE, XA20, XA30, XA50 and XA60 DICOM files,'
+            ' plus experimental support for XB10.')
 
 
 def seq_name(hdr):
@@ -117,7 +113,8 @@ def id_sequence_type(twixhdr):
 def process_twix(twixObj, base_name_out, name_in, dataKey, dim_overrides, quiet=False, verbose=False, remove_os=False):
     """Process a twix file. Identify type of MRS and then pass to the relevant function."""
     if get_twix_type(twixObj.hdr) == 'xb':
-        print('WARNING: spec2nii is only tested on Siemens XB10 TWIX files.') # TODO - don't warn if it's XB10
+        # TODO - don't warn if it's XB10
+        print('WARNING: spec2nii is only tested on Siemens XB10 TWIX files.')
 
     if id_sequence_type(twixObj.hdr) == 'mrsi':
         return process_mrsi(twixObj, base_name_out, name_in, dataKey, quiet=quiet, verbose=verbose)
@@ -972,7 +969,7 @@ def get_points_before_echo(twixObj):
     elif use_ice_param:
         try:
             points_before_echo = twixObj.image.iceParam[0, 4]
-        except:
+        except (AttributeError, IndexError):
             points_before_echo = twixObj.image.freeParam[0, 0]
     else:
         points_before_echo = twixObj.image.freeParam[0, 0]
@@ -1150,7 +1147,6 @@ def extractTwixMetadata_vx(twixObj, original_file, dwell_time=0.0):
         obj.set_standard_def('InversionTime', float(mapVBVDHdr['Meas'][('TI_Time')]))
     # 'MixingTime'
     # 'AcquisitionStartTime'
-    print(get_points_before_echo(twixObj))
     obj.set_standard_def('AcquisitionStartTime', get_points_before_echo(twixObj) * dwell_time)
     # 'ExcitationFlipAngle'
     obj.set_standard_def('ExcitationFlipAngle', float(mapVBVDHdr['Meas'][('FlipAngle')]))

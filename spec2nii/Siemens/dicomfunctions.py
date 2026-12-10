@@ -52,7 +52,7 @@ def get_dicom_type(img):
         return 'vx'
     elif img.dcm_data.SOPClassUID == '1.2.840.10008.5.1.4.1.1.4.2':
         # XB10 conversion is experimental (see multi_file_dicom).
-        if img.dcm_data.SoftwareVersions == 'Syngo MR XB10':
+        if re.search(r'Syngo MR XB10', img.dcm_data.SoftwareVersions, re.IGNORECASE):
             return 'xb'
         else:
             return 'xa'
@@ -63,23 +63,26 @@ def get_dicom_type(img):
                 ' This normally contains MR imaging (not spectroscopy) data.'
                 ' This data was collected on a'
                 f' {img.dcm_data.SoftwareVersions} baseline scanner.'
-                ' spec2nii is tested on VA-VE, XA20, XA30, XA50 and XA60 DICOM files, plus experimental support for XB10.')
+                ' spec2nii is tested on VA-VE, XA20, XA30, XA50 and XA60 DICOM files,'
+                ' plus experimental support for XB10.')
         else:
             soft_ver = _get_software_version(img.dcm_data)
             raise IncompatibleSOPClassUID(
                 'spec2nii does not recognise this SOPClassUID'
                 f' {img.dcm_data.SOPClassUID} as MRS data. This data was collected on a'
                 f' {soft_ver} baseline scanner.'
-                ' spec2nii is tested on VA-VE, XA20, XA30, XA50 and XA60 DICOM files, plus experimental support for XB10.')
+                ' spec2nii is tested on VA-VE, XA20, XA30, XA50 and XA60 DICOM files,'
+                ' plus experimental support for XB10.')
 
 
 def svs_or_CSI(img):
     """Identify from the csa headers whether data is CSI or SVS."""
-    if get_dicom_type(img) == 'vx':
+    dicom_type = get_dicom_type(img)
+    if dicom_type == 'vx':
         rows = img.csa_header['tags']['Rows']['items'][0]
         cols = img.csa_header['tags']['Columns']['items'][0]
         slices = img.csa_header['tags']['NumberOfFrames']['items'][0]
-    elif get_dicom_type(img) in ('xa', 'xb'):
+    elif dicom_type in ('xa', 'xb'):
         spec_fov_geom = img.dcm_data.SharedFunctionalGroupsSequence[0].MRSpectroscopyFOVGeometrySequence[0]
         rows = spec_fov_geom.SpectroscopyAcquisitionPhaseRows
         cols = spec_fov_geom.SpectroscopyAcquisitionPhaseColumns
@@ -131,8 +134,8 @@ def multi_file_dicom(files_in, fname_out, tag, verbose, allow_experimental=False
             if get_dicom_type(img) == 'xb':
                 if not allow_experimental:
                     raise ExperimentalConversionError(
-                        'Conversion of Siemens XB10 DICOM data is experimental.'
-                        ' Use --allow_experimental with the dicom subcommand to enable conversion.')
+                        "Conversion of Siemens XB10 DICOM data is experimental."
+                        " Use '--allow_experimental' with the dicom subcommand to enable conversion.")
                 warnings.warn(
                     'Conversion of Siemens XB10 DICOM data is experimental.'
                     ' Please verify the output carefully.')
@@ -309,11 +312,12 @@ def multi_file_dicom(files_in, fname_out, tag, verbose, allow_experimental=False
 
 def process_siemens_svs(img, verbose):
     """Pass to appropriate function for software version."""
-    if get_dicom_type(img) == 'vx':
+    dicom_type = get_dicom_type(img)
+    if dicom_type == 'vx':
         return process_siemens_svs_vx(img, verbose)
-    elif get_dicom_type(img) == 'xa':
+    elif dicom_type == 'xa':
         return process_siemens_svs_xa(img, verbose)
-    elif get_dicom_type(img) == 'xb':
+    elif dicom_type == 'xb':
         return process_siemens_svs_xb(img, verbose)
 
 
@@ -438,14 +442,15 @@ def process_siemens_svs_vx(img, verbose):
 
 def process_siemens_csi(img, verbose):
     """Pass to appropriate CSI function for software version."""
-    if get_dicom_type(img) == 'vx':
+    dicom_type = get_dicom_type(img)
+    if dicom_type == 'vx':
         return process_siemens_csi_vx(img, verbose)
-    elif get_dicom_type(img) == 'xa' \
-        or get_dicom_type(img) == 'xb':
+    elif dicom_type in ('xa', 'xb'):
         return process_siemens_csi_xa(img, verbose)
     else:
-        raise CSINotHandledError(f'CSI data from software version {get_dicom_type(img)} is currently not handled for the Siemens DICOM format.'
-                                 'Please contact the developers if you have examples of this type of data.')
+        raise CSINotHandledError(f'CSI data from software version {dicom_type} is currently'
+                                 ' not handled for the Siemens DICOM format. Please contact'
+                                 ' the developers if you have examples of this type of data.')
 
 
 def process_siemens_csi_xa(img, verbose):
@@ -718,7 +723,8 @@ def extractDicomMetadata_xa(dcmdata):
     # # 5.4 Sequence information
     # 'PatientPosition'
     set_standard_def('PatientPosition', dcmdata.dcm_data, 'PatientPosition')
-    # 'PatientName' (note this is missing on anonymised data per https://github.com/wtclarke/mrs_nifti_standard/blob/master/specification.MD)
+    # 'PatientName' (note this is missing on anonymised data
+    # per https://github.com/wtclarke/mrs_nifti_standard/blob/master/specification.MD)
     if hasattr(dcmdata.dcm_data, 'PatientName'):
         set_standard_def('PatientName', dcmdata.dcm_data.PatientName, 'family_name')
     # 'PatientID'
@@ -831,7 +837,8 @@ def extractDicomMetadata_vx(dcmdata):
     # 'PatientPosition'
     set_standard_def('PatientPosition', dcmdata.dcm_data, 'PatientPosition')
     # 'PatientName'
-    set_standard_def('PatientName', dcmdata.dcm_data.PatientName, 'family_name')
+    if hasattr(dcmdata.dcm_data, 'PatientName'):
+        set_standard_def('PatientName', dcmdata.dcm_data.PatientName, 'family_name')
     # 'PatientID'
     # 'PatientWeight'
     set_standard_def('PatientWeight', dcmdata.dcm_data, 'PatientWeight', cast=float)

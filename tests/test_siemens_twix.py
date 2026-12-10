@@ -20,7 +20,6 @@ xa20_path = siemens_path / 'XAData' / 'XA20/twix/meas_MID00027_FID07653_svs_se_3
 xa30_path = siemens_path / 'XAData' / 'XA30/meas_MID00479_FID106847_svs_se_135sws.dat'
 xb10_prod = siemens_path / 'XBData' / 'XB10/TWIX/svs_se_30.dat'
 xb10_eja = siemens_path / 'XBData' / 'XB10/TWIX/eja_svs_mpress_GSH120.dat'
-#xb10_path = siemens_path / 'XBData' / 'XB10/TWIX/meas_MID00136_FID10276_sLASER_WS128.dat'
 xb10_31p_fid_path = siemens_path / 'XBData' / 'XB10/TWIX/meas_MID00122_FID02243_qa_fid_31P.dat'
 ve_fid = siemens_path / 'fid' / 'meas_MID00070_FID27084_fid_13C_360dyn_hyper_TR1000.dat'
 
@@ -262,6 +261,7 @@ def test_XB10_31p_fid(tmp_path):
     assert img_t.shape == (1, 1, 1, 2048, 256)
     assert np.iscomplexobj(img_t.dataobj)
     assert hdr_ext['dim_5'] == 'DIM_DYN' # Separate transients.
+
 
 def test_os_remove(tmp_path):
 

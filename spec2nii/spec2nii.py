@@ -647,6 +647,7 @@ class spec2nii:
 
         self.imageOut, self.fileoutNames = multi_file_dicom(
             files_in, args.fileout, args.tag, args.verbose,
+            # we need the getattr here so 'auto' subcommand works too
             allow_experimental=getattr(args, 'allow_experimental', False))
 
         # VOI mask - TO DO extend to other formats

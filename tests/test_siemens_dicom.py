@@ -96,19 +96,6 @@ def test_XA30_svs(tmp_path):
     assert np.iscomplexobj(img_t.dataobj)
 
 
-# def test_XB10_svs(tmp_path):
-
-#     subprocess.check_call(['spec2nii', 'dicom',
-#                            '-f', 'xb10_svs',
-#                            '-o', tmp_path,
-#                            '-j', str(xb10_svs_path)])
-
-#     img_t = read_nifti_mrs(tmp_path / 'xb10_svs.nii.gz')
-
-#     assert img_t.shape == (1, 1, 1, 2048, 136)
-#     assert np.iscomplexobj(img_t.dataobj)
-
-
 @pytest.mark.parametrize('subcommand', ['dicom', 'auto'])
 def test_XB10_requires_experimental_opt_in(tmp_path, subcommand):
     xb10_file = xb10_svs_path / '1.dcm'
@@ -124,7 +111,10 @@ def test_XB10_requires_experimental_opt_in(tmp_path, subcommand):
         capture_output=True, text=True)
 
     assert result.returncode != 0
-    assert 'Use --allow_experimental' in result.stderr
+    if subcommand == 'auto':
+        assert 'Automatic conversion is an experimental feature.' in result.stderr
+    else:
+        assert "Use '--allow_experimental'" in result.stderr
     assert not (tmp_path / 'xb10.nii.gz').exists()
 
 
@@ -138,7 +128,7 @@ def test_XB10_requires_opt_in_in_mixed_directory(tmp_path):
         capture_output=True, text=True)
 
     assert result.returncode != 0
-    assert 'Use --allow_experimental' in result.stderr
+    assert "Use '--allow_experimental'" in result.stderr
     assert not (tmp_path / 'mixed.nii.gz').exists()
 
 
