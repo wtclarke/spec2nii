@@ -9,7 +9,10 @@ from pathlib import Path
 import json
 
 import numpy as np
+import pytest
+from mapvbvd import mapVBVD
 
+from spec2nii.Siemens.twixfunctions import ExperimentalConversionError, check_twix_version
 from .io_for_tests import read_nifti_mrs
 
 # Data paths
@@ -29,6 +32,14 @@ hercules_xa30 = siemens_path / 'HERCULES' / 'meas_MID02595_FID60346_HERC.dat'
 hermes_xa50 = siemens_path / 'XAData' / 'XA50' / 'smm_svs_herc_v2_hermes.dat'
 isthmus_update = siemens_path / 'hyper_isthmus' / 'meas_MID00034_FID65022_smm_svs_isthmus_gls_scnh.dat'
 xb10_dkd = siemens_path / 'XBData' / 'XB10/TWIX/meas_MID00136_FID10276_sLASER_WS128.dat'
+
+
+def _twix_header_with_version(path, software_version):
+    twix_obj = mapVBVD(path)
+    if isinstance(twix_obj, list):
+        twix_obj = twix_obj[0]
+    twix_obj.hdr['Dicom']['SoftwareVersions'] = software_version
+    return twix_obj.hdr
 
 
 def test_VB(tmp_path):
@@ -501,3 +512,31 @@ def test_twix_mrsi_orientation(tmp_path):
         twix = siemens_path / 'VEData' / 'Twix' / pair[0]
         dcm = siemens_path / 'VEData' / 'DICOM' / pair[1]
         run_comparison(twix, dcm)
+
+
+def test_XB20_requires_experimental_opt_in():
+    hdr = _twix_header_with_version(xb10_eja, 'syngo MR XB20')
+
+    with pytest.raises(ExperimentalConversionError, match='XB20'):
+        check_twix_version(hdr)
+
+
+def test_XB20_experimental_opt_in():
+    hdr = _twix_header_with_version(xb10_eja, 'syngo MR XB20')
+
+    with pytest.warns(UserWarning, match='XB20'):
+        check_twix_version(hdr, allow_experimental=True)
+
+
+def test_XA70_requires_experimental_opt_in():
+    hdr = _twix_header_with_version(xa30_path, 'syngo MR XA70')
+
+    with pytest.raises(ExperimentalConversionError, match='XA70'):
+        check_twix_version(hdr)
+
+
+def test_XA70_experimental_opt_in():
+    hdr = _twix_header_with_version(xa30_path, 'syngo MR XA70')
+
+    with pytest.warns(UserWarning, match='XA70'):
+        check_twix_version(hdr, allow_experimental=True)

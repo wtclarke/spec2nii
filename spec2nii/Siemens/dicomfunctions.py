@@ -39,6 +39,11 @@ class ExperimentalConversionError(Exception):
     pass
 
 
+# Currently tested XA and XB versions
+xa_verified_versions = ('20', '30', '50', '60')
+xb_verified_versions = ()
+
+
 def get_dicom_type(img):
     """Determine siemens DICOM type
 
@@ -48,11 +53,11 @@ def get_dicom_type(img):
     :return: String 'xa', 'vx' or 'xb'
     :rtype: str
     """
+    software_version = _get_software_version(img.dcm_data)
     if img.dcm_data.SOPClassUID == '1.3.12.2.1107.5.9.1':
         return 'vx'
     elif img.dcm_data.SOPClassUID == '1.2.840.10008.5.1.4.1.1.4.2':
-        # XB10 conversion is experimental (see multi_file_dicom).
-        if re.search(r'Syngo MR XB10', img.dcm_data.SoftwareVersions, re.IGNORECASE):
+        if re.search(r'Syngo MR XB(\d{2})', software_version, re.IGNORECASE):
             return 'xb'
         else:
             return 'xa'
@@ -61,18 +66,55 @@ def get_dicom_type(img):
             raise IncompatibleSOPClassUID(
                 f'spec2nii detected SOPClassUID {img.dcm_data.SOPClassUID}.'
                 ' This normally contains MR imaging (not spectroscopy) data.'
-                ' This data was collected on a'
-                f' {img.dcm_data.SoftwareVersions} baseline scanner.'
-                ' spec2nii is tested on VA-VE, XA20, XA30, XA50 and XA60 DICOM files,'
-                ' plus experimental support for XB10.')
+                f' This data was collected on a {software_version} baseline scanner.'
+                f' spec2nii is tested on VA-VE, , {", ".join("XA" + v for v in xa_verified_versions)}'
+                ' DICOM files, plus experimental support for XB10.')
         else:
-            soft_ver = _get_software_version(img.dcm_data)
             raise IncompatibleSOPClassUID(
                 'spec2nii does not recognise this SOPClassUID'
-                f' {img.dcm_data.SOPClassUID} as MRS data. This data was collected on a'
-                f' {soft_ver} baseline scanner.'
-                ' spec2nii is tested on VA-VE, XA20, XA30, XA50 and XA60 DICOM files,'
-                ' plus experimental support for XB10.')
+                f' {img.dcm_data.SOPClassUID} as MRS data.'
+                f' This data was collected on a {software_version} baseline scanner.'
+                f' spec2nii is tested on VA-VE, , {", ".join("XA" + v for v in xa_verified_versions)}'
+                ' DICOM files, plus experimental support for XB10.')
+
+
+def check_dicom_version(img, allow_experimental=False):
+    """Verify siemens software version is in the supported list
+
+    :param img: Siemens DICOM image object
+    :type img: nibabel.nicom.dicomwrappers.SiemensWrapper
+    :param allow_experimental: Allow experimental conversion of Siemens DICOM data
+    :type allow_experimental: bool
+    :raises ExperimentalConversionError: Raised if an unverified version is used
+    """
+    software_version = _get_software_version(img.dcm_data)
+    dicom_type = get_dicom_type(img)
+    if dicom_type not in ('xa', 'xb'):
+        return
+
+    # TODO consider adding a negative lookahead of a 3rd digit: (?!\d)
+    # For XA, check if version exceeds the maximum of the verified version
+    if (versionDigits := re.search(r'syngo MR XA(\d{2})', software_version, re.IGNORECASE)):
+        if int(versionDigits.group(1)) > max(map(int, xa_verified_versions)) and not allow_experimental:
+            raise ExperimentalConversionError(
+                f'Conversion of Siemens XA{versionDigits.group(1)} DICOM data is experimental.'
+                " Use '--allow_experimental' with the dicom subcommand to enable conversion.")
+        elif int(versionDigits.group(1)) > max(map(int, xa_verified_versions)):
+            warnings.warn(
+                f'Conversion of Siemens XA{versionDigits.group(1)} DICOM data is experimental.'
+                f' spec2nii is tested on {", ".join("XA" + v for v in xa_verified_versions)}.'
+                ' Please verify the output carefully.')
+    # For XB, check if version matches exactly any of the verified versions
+    elif (versionDigits := re.search(r'Syngo MR XB(\d{2})', software_version, re.IGNORECASE)):
+        if versionDigits.group(1) not in xb_verified_versions and not allow_experimental:
+            raise ExperimentalConversionError(
+                f'Conversion of Siemens XB{versionDigits.group(1)} DICOM data is experimental.'
+                " Use '--allow_experimental' with the dicom subcommand to enable conversion.")
+        elif versionDigits.group(1) not in xb_verified_versions:
+            warnings.warn(
+                f'Conversion of Siemens XB{versionDigits.group(1)} DICOM data is experimental.'
+                f' spec2nii is tested on {", ".join("XB" + v for v in xb_verified_versions)}.'
+                ' Please verify the output carefully.')
 
 
 def svs_or_CSI(img):
@@ -96,10 +138,10 @@ def svs_or_CSI(img):
 
 def _get_software_version(dcm_data):
     if hasattr(dcm_data, 'SoftwareVersions'):
-        soft_ver = dcm_data.SoftwareVersions
+        software_version = dcm_data.SoftwareVersions
     else:
-        soft_ver = 'Unknown'
-    return soft_ver
+        software_version = 'Unknown'
+    return software_version
 
 
 def _is_vienna_crt(img):
@@ -131,14 +173,7 @@ def multi_file_dicom(files_in, fname_out, tag, verbose, allow_experimental=False
         img = nibabel.nicom.dicomwrappers.wrapper_from_file(fn)
 
         try:
-            if get_dicom_type(img) == 'xb':
-                if not allow_experimental:
-                    raise ExperimentalConversionError(
-                        "Conversion of Siemens XB10 DICOM data is experimental."
-                        " Use '--allow_experimental' with the dicom subcommand to enable conversion.")
-                warnings.warn(
-                    'Conversion of Siemens XB10 DICOM data is experimental.'
-                    ' Please verify the output carefully.')
+            check_dicom_version(img, allow_experimental=allow_experimental)
             mrs_type = svs_or_CSI(img)
         except IncompatibleSOPClassUID as exc:
             if len(files_in) == 1:

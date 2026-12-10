@@ -151,6 +151,9 @@ class spec2nii:
             parser_twix.add_argument(f"-d{idx}", f"--dim{idx}", type=str, help=f"Specify dim {idx} loop counter.")
             parser_twix.add_argument(f"-t{idx}", f"--tag{idx}", type=str, help=f"Specify dim {idx} NIfTI MRS tag.")
         parser_twix.add_argument('--remove_os', action='store_true', help='Remove time-domain oversampling.')
+        parser_twix.add_argument(
+            '--allow_experimental', action='store_true',
+            help='Allow experimental TWIX conversion routines with limited validation.')
         parser_twix = add_common_parameters(parser_twix)
         parser_twix.set_defaults(func=self.twix)
 
@@ -616,14 +619,16 @@ class spec2nii:
             overrides = {'dims': (args.dim5, args.dim6, args.dim7),
                          'tags': (args.tag5, args.tag6, args.tag7)}
 
-            self.imageOut, self.fileoutNames = process_twix(twixObj,
-                                                            args.fileout,
-                                                            args.file.name,
-                                                            args.evalinfo,
-                                                            overrides,
-                                                            args.quiet,
-                                                            args.verbose,
-                                                            remove_os=args.remove_os)
+            self.imageOut, self.fileoutNames = process_twix(
+                twixObj,
+                args.fileout,
+                args.file.name,
+                args.evalinfo,
+                overrides,
+                args.quiet,
+                args.verbose,
+                remove_os=args.remove_os,
+                allow_experimental=getattr(args, 'allow_experimental', False))
 
     # (Siemens) DICOM (.ima) format
     def dicom(self, args):
