@@ -1,5 +1,9 @@
 This document contains the Spec2nii release history in reverse chronological order.
 
+0.8.19 (WIP)
+----------------------------------
+- Added CI tests for Windows.
+
 0.8.18 (Tuesday 8th December 2026)
 ----------------------------------
 - Added safeguards on optional Philips DICOM and UIH DICOM metadata fields.

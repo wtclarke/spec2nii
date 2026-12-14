@@ -25,9 +25,9 @@ svs_data_twix_vb = ['Twix/meas_MID151_svs_se_C_T15_S10_10_FID108741.dat',
                     'Twix/meas_MID147_svs_se_T_C15_0_S10_0_10_FID108737.dat',
                     'Twix/meas_MID153_svs_se_Tra_sat_FID108743.dat']
 
-svs_Data_dicom_vb = ['DICOM/svs_se_C>T15>S10_10_12_1',
-                     'DICOM/svs_se_S>C10>S5_10_11_1',
-                     'DICOM/svs_se_T>C15.0>S10.0_10_10_1',
+svs_Data_dicom_vb = ['DICOM/svs_se_C_T15_S10_10_12_1',
+                     'DICOM/svs_se_S_C10_S5_10_11_1',
+                     'DICOM/svs_se_T_C15.0_S10.0_10_10_1',
                      'DICOM/svs_se_Tra_sat_13_1']
 
 screen_shots_vb = ['Screenshots/svs_se_C_T15_S10_10.png',
@@ -46,9 +46,9 @@ svs_data_twix_ve = ['Twix/meas_MID00240_FID62745_svs_se_c_t15_s10_R10.dat',
                     'Twix/meas_MID00235_FID62740_svs_se_t_c15_s10_R10.dat',
                     'Twix/meas_MID00242_FID62747_svs_se_iso_tra_sat.dat']
 
-svs_Data_dicom_ve = ['DICOM/svs_se_c>t15>s10_R10_12_1',
-                     'DICOM/svs_se_s>c10>t5_R10_11_1',
-                     'DICOM/svs_se_t>c15>s10_R10_10_1',
+svs_Data_dicom_ve = ['DICOM/svs_se_c_t15_s10_R10_12_1',
+                     'DICOM/svs_se_s_c10_t5_R10_11_1',
+                     'DICOM/svs_se_t_c15_s10_R10_10_1',
                      'DICOM/svs_se_iso_tra_sat_13_1']
 
 screen_shots_ve = ['Screenshots/svs_se_c_t15_s10_R10.png',
