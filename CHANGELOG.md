@@ -1,8 +1,9 @@
 This document contains the Spec2nii release history in reverse chronological order.
 
-0.8.19 (WIP)
-----------------------------------
+0.8.19 (Tuesday 15th December 2026)
+-----------------------------------
 - Added CI tests for Windows.
+- Added experimental support for Siemens DICOM and TWIX with `--allow_experimental` flag.
 
 0.8.18 (Tuesday 8th December 2026)
 ----------------------------------
