@@ -9,7 +9,7 @@ from nifti_mrs.nifti_mrs import NIFTI_MRS
 # Data paths
 siemens_path = Path(__file__).parent / 'spec2nii_test_data' / 'Siemens'
 vb_path = siemens_path / 'VBData'
-data_path = vb_path / 'DICOM/svs_se_C>T15>S10_10_12_1'
+data_path = vb_path / 'DICOM/svs_se_C_T15_S10_10_12_1'
 
 
 def test_process(tmp_path):

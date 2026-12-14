@@ -17,11 +17,11 @@ from .io_for_tests import read_nifti_mrs
 
 # Data paths
 siemens_path = Path(__file__).parent / 'spec2nii_test_data' / 'Siemens'
-vb_svs_path = siemens_path / 'VBData' / 'DICOM/svs_se_C>T15>S10_10_12_1/'
-vb_mrsi_path = siemens_path / 'VBData' / 'DICOM/csi_se_3D_C>S23.5>T20.3_10_8_1/'
+vb_svs_path = siemens_path / 'VBData' / 'DICOM/svs_se_C_T15_S10_10_12_1/'
+vb_mrsi_path = siemens_path / 'VBData' / 'DICOM/csi_se_3D_C_S23.5_T20.3_10_8_1/'
 
-ve_svs_path = siemens_path / 'VEData' / 'DICOM/svs_se_s>c10>t5_R10_11_1/'
-ve_mrsi_path = siemens_path / 'VEData' / 'DICOM/csi_se_3D_t>c23.5>s20.3_R10_7_1/'
+ve_svs_path = siemens_path / 'VEData' / 'DICOM/svs_se_s_c10_t5_R10_11_1/'
+ve_mrsi_path = siemens_path / 'VEData' / 'DICOM/csi_se_3D_t_c23.5_s20.3_R10_7_1/'
 
 xa20_svs_path = siemens_path / 'XAData' / 'XA20/DICOM/26516628.dcm'
 xa30_svs_path = siemens_path / 'XAData' / 'XA30/meas_MID00479_FID106847_svs_se_135sws.dcm'

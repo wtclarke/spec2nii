@@ -66,6 +66,11 @@ jobs:
       matrix:
         os: ["ubuntu-latest"]
         environment: ["py311", "py312", "py313", "py315"]
+        include:
+          - os: macos-latest
+            environment: py314
+          - os: windows-latest
+            environment: py314
     steps:
       - uses: actions/checkout@v6
         with:
