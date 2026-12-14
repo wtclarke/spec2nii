@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "spec2nii"
 description = "Multi-format in vivo MR spectroscopy conversion to NIFTI"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.16"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 authors = [
@@ -14,16 +14,16 @@ authors = [
 ]
 dynamic = ["version"]
 dependencies = [
-  "numpy>=1.26",
-  "nibabel",
+  "numpy>=1.26,<3.0",
+  "nibabel>=5.3,<6.0",
   "pydicom>=3,<4",
-  "pyMapVBVD>=0.6.0",
-  "scipy>=1.13",
+  "pyMapVBVD>=0.7.2,<1.0",
+  "scipy>=1.13,<2.0",
   "brukerapi>=0.2.5,<0.2.6",
-  "pandas",
-  "nifti-mrs>=1.4.1",
-  "chardet",
-  "textual>=7.4.0,<9"
+  "pandas>=2.2,<4.0",
+  "nifti-mrs>=1.4.1,<2.0",
+  "chardet>=7,<8",
+  "textual>=7.4.0,<9.0"
 ]
 
 classifiers = [
