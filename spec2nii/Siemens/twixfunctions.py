@@ -967,7 +967,7 @@ def get_points_before_echo(twixObj):
     elif use_ice_param:
         try:
             points_before_echo = twixObj.image.iceParam[0, 4]
-        except:
+        except (AttributeError, IndexError):
             points_before_echo = twixObj.image.freeParam[0, 0]
     else:
         points_before_echo = twixObj.image.freeParam[0, 0]
@@ -1145,7 +1145,6 @@ def extractTwixMetadata_vx(twixObj, original_file, dwell_time=0.0):
         obj.set_standard_def('InversionTime', float(mapVBVDHdr['Meas'][('TI_Time')]))
     # 'MixingTime'
     # 'AcquisitionStartTime'
-    print(get_points_before_echo(twixObj))
     obj.set_standard_def('AcquisitionStartTime', get_points_before_echo(twixObj) * dwell_time)
     # 'ExcitationFlipAngle'
     obj.set_standard_def('ExcitationFlipAngle', float(mapVBVDHdr['Meas'][('FlipAngle')]))
