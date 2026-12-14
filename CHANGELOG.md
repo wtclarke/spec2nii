@@ -5,7 +5,6 @@ This document contains the Spec2nii release history in reverse chronological ord
 - Added CI tests for Windows.
 - Added experimental support for Siemens DICOM and TWIX with `--allow_experimental` flag.
 
-
 0.8.18 (Tuesday 8th December 2026)
 ----------------------------------
 - Added safeguards on optional Philips DICOM and UIH DICOM metadata fields.
